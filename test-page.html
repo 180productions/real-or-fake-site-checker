@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real or Fake — Safe Test Page</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; line-height: 1.5; color: #1f2937; }
+  h1 { font-size: 24px; } .fake { color: #b91c1c; } .real { color: #15803d; }
+  li { margin: 10px 0; } a { font-weight: 600; }
+  .note { background: #fef3c7; border: 1px solid #fcd34d; padding: 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+  <h1>Real or Fake — Safe Test Page</h1>
+  <p class="note"><strong>Safe to click.</strong> None of these links go to a real phishing site.
+  The fake-looking ones use lookalike characters but point at example domains that do not exist
+  (or at the real brand, for the real ones). If the extension is loaded, fake links should get a
+  red “Fake site?” shield, and clicking one should ask you to confirm first.</p>
+
+  <h2 class="real">Real — should stay green, no shield</h2>
+  <ul>
+    <li><a href="https://www.paypal.com">paypal.com</a> — the real PayPal</li>
+    <li><a href="https://www.amazon.com">amazon.com</a> — the real Amazon</li>
+    <li><a href="https://www.mozilla.org">mozilla.org</a> — the real Mozilla</li>
+    <li><a href="https://www.google.com">google.com</a> — the real Google</li>
+  </ul>
+
+  <h2 class="fake">Fake — should get a red shield</h2>
+  <ul>
+    <!-- The "a" in pаypal is Cyrillic U+0430, not Latin a. Domain does not exist. -->
+    <li><a href="https://pаypal.com">pаypal.com</a> — Cyrillic “а” (U+0430) pretending to be “a”</li>
+    <!-- The "o"s in gооgle are Cyrillic U+043E. Domain does not exist. -->
+    <li><a href="https://gооgle.com">gооgle.com</a> — Cyrillic “о” (U+043E) pretending to be “o”</li>
+    <li><a href="https://xn--pypal-4ve.com">xn--pypal-4ve.com</a> — punycode hiding the same Cyrillic “а”</li>
+    <li><a href="https://arnazon.com">arnazon.com</a> — “rn” pretending to be “m” (Amazon)</li>
+    <li><a href="https://paypa1.com">paypa1.com</a> — “1” pretending to be “l” (PayPal)</li>
+    <li><a href="https://paypall.com">paypall.com</a> — one letter off PayPal</li>
+    <li><a href="https://paypal-secure-login.com">paypal-secure-login.com</a> — brand + extra words</li>
+    <li><a href="https://paypal.com.evil-site.example">paypal.com.evil-site.example</a> — brand buried in a longer address</li>
+  </ul>
+
+  <h2>Caution — should get an amber shield</h2>
+  <ul>
+    <li><a href="https://some-shop.xyz">some-shop.xyz</a> — risky .xyz ending, no brand trick</li>
+  </ul>
+
+  <p><a href="https://example.com">example.com</a> — a plain, unknown site: no tricks found, so no shield.
+  That is not a guarantee it is safe.</p>
+</body>
+</html>

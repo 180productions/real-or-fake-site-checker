@@ -1,0 +1,86 @@
+/* Real or Fake Site Checker — popup styles. Clean, premium, client-ready.
+   Green = real, amber = caution, red = fake. No external fonts or images. */
+* { box-sizing: border-box; }
+body {
+  width: 380px; margin: 0; padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px; line-height: 1.45; color: #1f2937; background: #f8fafc;
+}
+.header {
+  display: flex; gap: 10px; align-items: center;
+  padding: 14px 16px 12px; background: #0f172a; color: #fff;
+}
+.logo { font-size: 26px; }
+.header h1 { margin: 0; font-size: 17px; line-height: 1.2; }
+.sub { margin: 2px 0 0; font-size: 11px; color: #94a3b8; }
+section { padding: 14px 16px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #475569; }
+
+/* Address bar with the shield right next to the address */
+.address-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 11px; border-radius: 999px; border: 2px solid #cbd5e1; background: #f8fafc;
+  overflow: hidden;
+}
+.address-bar.real { border-color: #16a34a; background: #f0fdf4; }
+.address-bar.caution { border-color: #d97706; background: #fffbeb; }
+.address-bar.fake { border-color: #dc2626; background: #fef2f2; }
+.shield {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: #fff; background: #64748b;
+}
+.shield.real { background: #16a34a; }
+.shield.caution { background: #d97706; }
+.shield.fake { background: #dc2626; }
+.address { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.address .bad-char { color: #dc2626; background: #fee2e2; border-radius: 3px; padding: 0 1px; text-decoration: underline wavy #dc2626; }
+
+.verdict { margin-top: 12px; }
+.verdict-pill {
+  display: inline-block; padding: 4px 12px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; color: #fff; background: #64748b;
+}
+.verdict-pill.real { background: #16a34a; }
+.verdict-pill.caution { background: #d97706; }
+.verdict-pill.fake { background: #dc2626; }
+.verdict-text { margin: 8px 0 0; font-size: 14px; }
+.reasons { margin: 10px 0 0; padding-left: 18px; }
+.reasons li { margin: 4px 0; }
+.checks { margin-top: 10px; display: grid; gap: 6px; }
+.check { display: flex; gap: 8px; font-size: 13px; }
+.check .mark { flex: 0 0 auto; width: 18px; text-align: center; font-weight: 700; }
+.check.pass .mark { color: #16a34a; }
+.check.warn .mark { color: #d97706; }
+.check.fail .mark { color: #dc2626; }
+.chars { margin-top: 10px; display: grid; gap: 6px; }
+.char-card {
+  padding: 8px 10px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; font-size: 13px;
+}
+.char-card .big { font-size: 20px; font-weight: 700; color: #dc2626; }
+.real-link { display: inline-block; margin-top: 12px; font-weight: 700; color: #166534; }
+
+.hint { margin: 0 0 8px; color: #475569; font-size: 13px; }
+.input-row { display: flex; gap: 8px; }
+.input-row input {
+  flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+}
+.input-row input:focus { outline: 2px solid #2563eb; outline-offset: 1px; }
+.input-row button, .examples button {
+  border: 0; border-radius: 8px; cursor: pointer; font-weight: 700;
+}
+#checkBtn { padding: 9px 14px; background: #0f172a; color: #fff; font-size: 14px; }
+.examples { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: #475569; }
+.examples button { padding: 4px 9px; background: #e2e8f0; color: #0f172a; font-size: 12px; }
+.paste-result { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+.paste-result.real { background: #f0fdf4; border: 1px solid #86efac; }
+.paste-result.caution { background: #fffbeb; border: 1px solid #fcd34d; }
+.paste-result.fake { background: #fef2f2; border: 1px solid #fca5a5; }
+.paste-result .pill { font-weight: 700; }
+.paste-result .bad-char { color: #dc2626; background: #fee2e2; border-radius: 3px; padding: 0 1px; text-decoration: underline wavy #dc2626; }
+
+.what-next p { margin: 0; }
+.footer { padding: 12px 16px 16px; background: #f8fafc; font-size: 12px; color: #475569; }
+.footer p { margin: 4px 0; }
+.fine { color: #64748b; }
+.link-btn { background: none; border: 0; padding: 0; color: #2563eb; cursor: pointer; font-size: 12px; text-decoration: underline; }

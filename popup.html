@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real or Fake Site Checker</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <span class="logo" aria-hidden="true">🛡️</span>
+    <div>
+      <h1>Real or Fake?</h1>
+      <p class="sub">Site Checker · checks on your device only</p>
+    </div>
+  </header>
+
+  <!-- Current site, with the shield next to the address -->
+  <section class="current" aria-label="Current site">
+    <div class="address-bar" id="addressBar">
+      <span class="shield" id="shield" title="Checking…">…</span>
+      <span class="address" id="currentAddress">Checking this site…</span>
+    </div>
+    <div class="verdict" id="verdict">
+      <span class="verdict-pill" id="verdictPill">Checking…</span>
+      <p class="verdict-text" id="verdictText">Checking the site in this tab.</p>
+    </div>
+    <div class="chars" id="chars"></div>
+    <ul class="reasons" id="reasons"></ul>
+    <div class="checks" id="checks"></div>
+    <a class="real-link" id="realLink" href="#" target="_blank" rel="noopener" hidden>Go to the real site instead →</a>
+  </section>
+
+  <!-- Paste any link -->
+  <section class="checker" aria-label="Check any link">
+    <h2>Check any link</h2>
+    <p class="hint">Paste a link from a text, email, or social post before you tap it.</p>
+    <div class="input-row">
+      <input id="linkInput" type="text" inputmode="url" autocomplete="off"
+        placeholder="Paste a link, e.g. paypal.com" aria-label="Link to check">
+      <button id="checkBtn" type="button">Check it</button>
+    </div>
+    <div class="examples" id="examples">
+      <span>Try:</span>
+      <button type="button" data-link="paypal.com">paypal.com</button>
+      <button type="button" data-link="pаypal.com">pаypal.com (fake)</button>
+      <button type="button" data-link="xn--pypal-4ve.com">xn--pypal-4ve.com</button>
+      <button type="button" data-link="arnazon.com">arnazon.com</button>
+      <button type="button" data-link="paypal-secure-login.com">paypal-secure-login.com</button>
+    </div>
+    <div class="paste-result" id="pasteResult" hidden></div>
+  </section>
+
+  <section class="what-next" aria-label="What to do next">
+    <h2>What to do next</h2>
+    <p id="whatNext">If a site is fake: do not log in, do not enter a password or payment details, and close the tab. Go to the real site yourself, or use a bookmark.</p>
+  </section>
+
+  <footer class="footer">
+    <p>🔒 Nothing you check is sent anywhere. All checks run on your device.</p>
+    <p class="fine">A clean result is not a guarantee a site is safe. Domain age cannot be checked locally — a brand-new scam can use a clean-looking name.</p>
+    <p class="fine"><button type="button" id="clearHistory" class="link-btn">Clear my check history</button></p>
+  </footer>
+
+  <script src="detection.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
