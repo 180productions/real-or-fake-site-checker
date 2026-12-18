@@ -55,9 +55,12 @@
     { name: 'Spotify', domain: 'spotify.com', site: 'https://www.spotify.com' }
   ];
 
+  // Trimmed Phase 2: mainstream endings (.live/.online/.site/.shop/.work/
+  // .fun/.date/.bar/.rest/.fit) removed to cut amber noise for legit sites.
   var RISKY_TLDS = ['tk', 'ml', 'ga', 'cf', 'gq', 'xyz', 'top', 'buzz',
-    'click', 'live', 'online', 'site', 'shop', 'fun', 'icu', 'sbs', 'quest',
-    'cam', 'rest', 'bar', 'fit', 'work', 'party', 'loan', 'men', 'date'];
+    'click', 'icu', 'sbs', 'quest', 'cam', 'party', 'loan', 'men'];
+  var SHORTENERS = ['bit.ly','t.co','tinyurl.com','goo.gl','ow.ly','buff.ly','rb.gy','is.gd','cutt.ly'];
+  var COMMON_WORD_BRANDS = ['apple','chase','target','zoom','citi','x','ups','irs','usps','ebay'];
 
   /* ------------------------------------------------------------------ */
   /* Confusable characters: [character, latin twin, script, unicode name] */
@@ -250,8 +253,11 @@
     return row[n];
   }
   function apexOf(domain) {
-    var parts = domain.split('.');
-    if (parts.length <= 2) return domain;
+    var parts = domain.split('.').filter(Boolean);
+    if (parts.length <= 2) return parts.join('.');
+    var generic = ['co','com','org','net','ac','gov','edu'];
+    if (generic.indexOf(parts[parts.length-2]) >= 0 && parts[parts.length-1].length === 2)
+      return parts.slice(-3).join('.');
     return parts.slice(-2).join('.');
   }
   function registrableName(domain) {
@@ -265,11 +271,24 @@
     // Strip a leading scheme, userinfo, port, path, query, fragment.
     s = s.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
     s = s.replace(/^\/\//, '');
+    s = s.split(/[\/?#]/)[0]; // authority only; @ in path cannot slice domain
     var at = s.lastIndexOf('@');
     if (at >= 0) s = s.slice(at + 1);
-    s = s.split(/[\/?#]/)[0];
     s = s.split(':')[0];
-    return s.toLowerCase();
+    return s.toLowerCase().replace(/\.+$/, '');
+  }
+  function parseAuthority(input) {
+    var s = String(input || '').trim();
+    s = s.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
+    s = s.replace(/^\/\//, '');
+    var authority = s.split(/[\/?#]/)[0];
+    var at = authority.lastIndexOf('@');
+    return {
+      authority: authority,
+      userinfo: at >= 0 ? authority.slice(0, at) : '',
+      host: at >= 0 ? authority.slice(at + 1) : authority,
+      rest: s.slice(authority.length) // path/query/fragment, may contain @ safely
+    };
   }
   function skeletonOf(domain) {
     // Replace every confusable with its Latin twin.
@@ -317,14 +336,46 @@
     }
     result.tld = rawDomain.split('.').pop();
 
+    // 0. Userinfo @ trick: paypal.com@evil.com lands on evil.com. The brand
+    // before the @ is decoration. @ in path/fragment is NOT userinfo.
+    var parsedAuth = parseAuthority(input);
+    if (parsedAuth.userinfo) {
+      var ui = skeletonOf(decodeDomainPunycode(parsedAuth.userinfo.toLowerCase()).domain);
+      var uiBrand = null;
+      BRANDS.forEach(function (b) {
+        var bName = b.domain.split('.')[0];
+        if (ui === b.domain || ui === 'www.' + b.domain ||
+            ui.split('.').indexOf(bName) >= 0) uiBrand = uiBrand || b;
+      });
+      if (uiBrand && apexOf(rawDomain) !== uiBrand.domain) {
+        result.matchedBrand = uiBrand;
+        result.realSite = uiBrand.site;
+        result.score += 4;
+        result.reasons.push('The @ trick: everything before the @ is decoration. This link shows ' +
+          uiBrand.domain + ' before the @, but you would actually land on ' + rawDomain +
+          ', not ' + uiBrand.domain + '. Do not log in here.');
+        result.checks.push({ name: 'Userinfo @ trick', status: 'fail', detail: uiBrand.domain + ' before @, real host is ' + rawDomain });
+      } else {
+        result.score += 1;
+        result.reasons.push('This link has text before an @ sign. Browsers ignore that part and go to ' +
+          rawDomain + '. Check that is really where you meant to go.');
+        result.checks.push({ name: 'Userinfo @', status: 'warn', detail: 'Real host is ' + rawDomain });
+      }
+    }
+    var isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(rawDomain);
+    if (isIp) {
+      result.score += 1;
+      result.reasons.push('This is a raw IP address (' + rawDomain + '), not a named site. Real companies send you to their named address, so be careful before logging in or paying.');
+      result.checks.push({ name: 'IP address', status: 'warn', detail: rawDomain });
+    }
+
     // 1. Punycode — decode first, then inspect the decoded form.
     var decoded = decodeDomainPunycode(rawDomain);
     if (decoded.changed) {
       result.punycode = true;
       result.unicodeDomain = decoded.domain;
-      result.score += 3;
-      result.reasons.push('This address hides foreign characters behind punycode (it starts with xn--). Browsers use that code to hide characters your eyes cannot tell apart.');
-      result.checks.push({ name: 'Punycode', status: 'fail', detail: 'xn-- decoded to ' + decoded.domain });
+      result.reasons.push('This address uses punycode (xn--), the code browsers use for international characters. That alone does not make it fake. Decoded, it reads ' + decoded.domain + '.');
+      result.checks.push({ name: 'Punycode', status: 'warn', detail: 'xn-- decoded to ' + decoded.domain });
     }
     var domainToInspect = result.unicodeDomain;
 
@@ -346,14 +397,13 @@
     }
     result.skeleton = skeleton;
     if (result.suspiciousChars.length) {
-      result.score += 4;
       var first = result.suspiciousChars[0];
       result.reasons.push('Hidden character found: the "' + first.char + '" at position ' +
         (first.position + 1) + ' is not English. It is ' + first.script + ' (' +
         first.unicodeName + ', ' + first.codePoint + ') pretending to be the letter "' +
         first.latin + '". Your eyes cannot tell, but the code can.');
       result.checks.push({
-        name: 'Hidden characters', status: 'fail',
+        name: 'Hidden characters', status: 'warn',
         detail: result.suspiciousChars.length + ' foreign lookalike character(s) — e.g. ' +
           first.char + ' is ' + first.unicodeName + ' (' + first.codePoint + ')'
       });
@@ -371,7 +421,7 @@
       result.matchedBrand = matched;
       result.realSite = matched.site;
       if (result.suspiciousChars.length || result.punycode) {
-        result.score += 4;
+        result.score += 7; // punycode/confusable escalates only when skeleton is a brand
         result.reasons.push('Once the fake letters are swapped back, this reads as ' +
           matched.domain + ' — the real ' + matched.name + ' site. That is the trick: it looks like ' +
           matched.name + ', but it is not ' + matched.name + '.');
@@ -379,11 +429,16 @@
       }
     }
 
+    if (!matched && (result.suspiciousChars.length || result.punycode)) {
+      result.score += 1;
+      result.reasons.push('International characters alone are not proof of a fake. Many real sites use them. Check the name carefully, and go to the site yourself if you expected a known brand.');
+    }
     // 4. Typosquatting + multi-character tricks, on the de-disguised name.
     var name = registrableName(skeleton);
     var cleanName = multiCharSkeleton(name);
     var typoBrand = null, typoKind = '';
-    BRANDS.forEach(function (b) {
+    var nameIsExactBrand = BRANDS.some(function (b) { return name === b.domain.split('.')[0] && apexSkeleton === b.domain; });
+    if (!isIp && !nameIsExactBrand) BRANDS.forEach(function (b) {
       var bName = b.domain.split('.')[0];
       if (name === bName) return; // exact match, handled above
       var d1 = levenshtein(name, bName);
@@ -397,7 +452,10 @@
       // Only call it fake if the de-disguised form is close to a brand.
       result.matchedBrand = result.matchedBrand || typoBrand;
       result.realSite = result.realSite || typoBrand.site;
-      result.score += 3;
+      var typoBName = typoBrand.domain.split('.')[0];
+      var shortOrCommon = typoBName.length <= 5 || COMMON_WORD_BRANDS.indexOf(typoBName) >= 0;
+      var strongTypo = cleanName === typoBName && typoBName.length >= 6;
+      result.score += (shortOrCommon && !strongTypo) ? 1 : 3;
       if (cleanName !== name) {
         result.reasons.push('Lookalike spelling: "' + name + '" uses a trick like "rn" for "m" or "vv" for "w" to look like ' +
           typoBrand.domain + '. Read it slowly, letter by letter, and the difference shows.');
@@ -405,7 +463,7 @@
         result.reasons.push('Typo trick: "' + name + '" is one letter off the real ' + typoBrand.domain +
           '. A single changed letter is easy to miss at a glance.');
       }
-      result.checks.push({ name: 'Typosquatting', status: 'fail', detail: 'Close to ' + typoBrand.domain + ' (' + typoKind + ')' });
+      result.checks.push({ name: 'Typosquatting', status: (shortOrCommon && !strongTypo) ? 'warn' : 'fail', detail: 'Close to ' + typoBrand.domain + ' (' + typoKind + ')' + ((shortOrCommon && !strongTypo) ? '; short/common brand name, so this alone is caution, not proof of fake' : '') });
     } else {
       result.checks.push({ name: 'Typosquatting', status: 'pass', detail: 'Not one or two letters off a known brand.' });
     }
@@ -432,42 +490,72 @@
     // a brand name followed by a generic second-level label (co, com, org…)
     // is a normal country domain, not a buried-brand trick.
     var labels = domainToInspect.split('.');
-    var GENERIC_SLD = ['co', 'com', 'org', 'net', 'ac', 'gov', 'edu'];
-    if (labels.length > 2) {
+    var registrable = apexOf(domainToInspect);
+    var regLabels = registrable.split('.').length;
+    var subLabels = labels.slice(0, Math.max(0, labels.length - regLabels));
+    if (subLabels.length) {
       var buried = null;
       BRANDS.forEach(function (b) {
-        var bApex = b.domain;
-        if (domainToInspect.indexOf(bApex + '.') === 0 && apexOf(domainToInspect) !== bApex) buried = b;
-        if (labels[0] === b.domain.split('.')[0] && apexOf(domainToInspect) !== bApex &&
-            GENERIC_SLD.indexOf(labels[1]) < 0) buried = buried || b;
+        var bName = b.domain.split('.')[0];
+        if (registrable === b.domain) return;
+        if (subLabels.indexOf(bName) >= 0) buried = buried || b;
+        if (subLabels.join('.').indexOf(b.domain) >= 0) buried = buried || b;
       });
       if (buried) {
         result.matchedBrand = result.matchedBrand || buried;
         result.realSite = result.realSite || buried.site;
         result.score += 4;
         result.reasons.push('The real brand name is buried inside a longer address. The site you would actually land on is ' +
-          apexOf(domainToInspect) + ', not ' + buried.domain + '. Always read the last two parts of the address.');
-        result.checks.push({ name: 'Buried brand', status: 'fail', detail: buried.domain + ' appears inside ' + apexOf(domainToInspect) });
+          registrable + ', not ' + buried.domain + '. Always read the last part of the address.');
+        result.checks.push({ name: 'Buried brand', status: 'fail', detail: buried.domain + ' appears inside ' + registrable });
       }
     }
 
-    // 6. Brand + extra words: paypal-secure-login.com, apple-support.net
-    var firstLabel = labels[0];
+    // 6. Brand + extra words, brand anywhere in registrable label:
+    // paypal-secure-login.com, secure-paypal.com, my-paypal-login.com,
+    // paypalaccount.com, securepaypal.com
+    var firstLabel = registrableName(skeleton);
+    var extraDone = false;
     BRANDS.forEach(function (b) {
+      if (extraDone) return;
       var bName = b.domain.split('.')[0];
-      if (firstLabel.indexOf(bName + '-') === 0 || firstLabel.indexOf(bName + 'secure') === 0 ||
-          firstLabel.indexOf(bName + 'login') === 0 || firstLabel.indexOf(bName + 'verify') === 0) {
-        if (apexOf(domainToInspect) !== b.domain) {
-          result.matchedBrand = result.matchedBrand || b;
-          result.realSite = result.realSite || b.site;
-          result.score += 3;
-          result.reasons.push('Extra words added to a brand name: "' + firstLabel + '" starts with ' + bName +
-            ' but adds words like "secure" or "login". The real ' + b.name + ' does not use addresses like this.');
-          result.checks.push({ name: 'Extra words', status: 'fail', detail: '"' + firstLabel + '" is not ' + b.domain });
-        }
-      }
+      if (firstLabel === bName || apexSkeleton === b.domain) return;
+      var segments = firstLabel.split('-');
+      var risky = /secure|login|verify|support|account|update|signin|billing|help|online|my/.test(firstLabel);
+      var hit = false;
+      if (segments.indexOf(bName) >= 0 && segments.length > 1) hit = true;
+      else if (bName.length >= 5 && firstLabel.indexOf(bName) === 0 && risky) hit = true;
+      else if (bName.length >= 5 && firstLabel.slice(-bName.length) === bName && risky) hit = true;
+      else if (bName.length >= 6 && firstLabel.indexOf(bName) > 0 && risky) hit = true;
+      if (!hit) return;
+      extraDone = true;
+      result.matchedBrand = result.matchedBrand || b;
+      result.realSite = result.realSite || b.site;
+      var commonBrand = bName.length <= 5 || COMMON_WORD_BRANDS.indexOf(bName) >= 0;
+      result.score += (commonBrand && !risky) ? 1 : 3;
+      result.reasons.push('Extra words added to a brand name: "' + firstLabel + '" uses ' + bName +
+        ' with extra words like "secure", "login", or "account". The real ' + b.name +
+        ' address is ' + b.domain + ', not this.');
+      result.checks.push({ name: 'Extra words', status: 'fail', detail: '"' + firstLabel + '" is not ' + b.domain });
     });
 
+    // 6b. Brand in path + shorteners: caution, destination is hidden/borrowed.
+    var pathPart = parsedAuth.rest.toLowerCase(); // path/query/fragment only
+    if (pathPart) {
+      BRANDS.forEach(function (b) {
+        if (apexOf(domainToInspect) !== b.domain && (pathPart.indexOf(b.domain) >= 0 || pathPart.indexOf('/' + b.domain.split('.')[0] + '/') >= 0)) {
+          result.matchedBrand = result.matchedBrand || b; result.realSite = result.realSite || b.site;
+          result.score += 2;
+          result.reasons.push('A known brand name appears in the page path, but the site itself is ' + apexOf(domainToInspect) + ', not ' + b.domain + '. That can be used to borrow trust.');
+          result.checks.push({ name: 'Brand in path', status: 'warn', detail: b.domain + ' in path of ' + apexOf(domainToInspect) });
+        }
+      });
+    }
+    if (SHORTENERS.indexOf(apexOf(domainToInspect)) >= 0) {
+      result.score += 1;
+      result.reasons.push('This is a link shortener. It hides where you will actually land, so check the destination before you log in or pay.');
+      result.checks.push({ name: 'Link shortener', status: 'warn', detail: apexOf(domainToInspect) + ' hides the final destination.' });
+    }
     // 7. Risky TLD.
     if (RISKY_TLDS.indexOf(result.tld) >= 0) {
       result.score += 1;
@@ -480,7 +568,8 @@
     // 8. Exact brand match, no tricks: green.
     if (matched && !result.suspiciousChars.length && !result.punycode) {
       result.score = 0;
-      result.reasons.push('This matches the real ' + matched.name + ' address exactly, with no hidden characters, typos, or extra words.');
+      result.reasons = result.reasons.filter(function (r) { return !/typo trick|lookalike spelling/i.test(r); });
+      result.reasons.unshift('This matches the real ' + matched.name + ' address exactly, with no hidden characters, typos, or extra words.');
       result.checks.push({ name: 'Exact brand match', status: 'pass', detail: 'Matches ' + matched.domain });
     }
 

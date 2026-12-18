@@ -52,6 +52,7 @@
     shield.className = 'shield ' + result.verdict;
     addressBar.className = 'address-bar ' + result.verdict;
     currentAddress.innerHTML = renderDomain(result);
+    currentAddress.title = result.unicodeDomain || result.domain; // full domain fallback if truncated
     verdictPill.textContent = LABELS[result.verdict];
     verdictPill.className = 'verdict-pill ' + result.verdict;
     verdictText.textContent = result.reasons[0] || '';

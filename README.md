@@ -9,8 +9,10 @@ letter is actually a Cyrillic "a" (U+0430), not the American alphabet "a".
 Your eyes cannot tell. The code can, because the characters have different
 Unicode values.
 
-Built as the live demo for the Mozilla Foundation 2027 Fellowship
-(Letter of Intent deadline: December 17, 2026).
+Built for the Mozilla Foundation 2027 Fellowship. Letter of Intent submitted December 17, 2026.
+
+Live demo: https://muse.ai/s/real-or-fake-site-checker-rg6smxlzalfn/1_XCTcuI4XSE-gTqYzi2BAPWLGIudAU4mUGErndwBRM
+Repository: https://github.com/180productions/real-or-fake-site-checker
 
 ## What it checks (all on your device)
 
@@ -23,7 +25,10 @@ Built as the live demo for the Mozilla Foundation 2027 Fellowship
   `cl` → `d`, `0`/`O`, `1`/`l`/`I` swaps.
 - **Buried brand** — `paypal.com.evil-site.com` or `paypal.evil-site.com`.
   The site you would land on is the last part of the address, not the brand.
-- **Brand + extra words** — `paypal-secure-login.com`.
+- **Brand + extra words** — `paypal-secure-login.com`, `secure-paypal.com`,
+  `paypalaccount.com`.
+- **The `@` trick** — `paypal.com@evil.com` lands on evil.com; everything
+  before the `@` is decoration.
 - **Risky endings** — `.tk`, `.ml`, `.xyz`, `.top`, `.buzz` and others
   frequently used by scam sites.
 - **Brand watchlist (31 brands)** — PayPal, Apple, Google, Amazon, Mozilla,
@@ -39,7 +44,7 @@ flagged as buried-brand fakes.
 
 | File | What it does |
 |---|---|
-| `manifest.json` | Manifest V3. Permissions: `tabs`, `activeTab`, `storage` only. No host permissions that send data anywhere. |
+| `manifest.json` | Manifest V3. Permissions: `tabs`, `activeTab`, `storage`. Plainly: the content script runs on http/https pages and reads link addresses on the page, locally, to badge suspicious links. Nothing is sent anywhere. |
 | `detection.js` | Shared detection engine, used by the background worker, popup and content script. Pure JS, no network calls. |
 | `background.js` | Service worker. Checks the active tab on navigation, sets the green / amber / red toolbar badge, stores the last 20 checks in `chrome.storage.local`. |
 | `content.js` | Scans links on each page. Adds a small shield next to suspicious links, a hover tip in plain language, and a confirm dialog before a click on a red/fake link. Never blocks or redirects on its own. |
@@ -53,7 +58,7 @@ flagged as buried-brand fakes.
    (Edge: `edge://extensions`, Brave: `brave://extensions`).
 2. Turn on **Developer mode** (toggle, top right).
 3. Click **Load unpacked**.
-4. Select the `extension/` folder in this package.
+4. Select this repository root folder (the folder containing `manifest.json`).
 5. The shield icon appears in your toolbar — pin it to keep it visible.
 
 No account, no sign-up, no server.
@@ -69,17 +74,27 @@ No account, no sign-up, no server.
 5. In the popup, paste any link — for example `pаypal.com` (Cyrillic а),
    `xn--pypal-4ve.com`, or `arnazon.com` — and press **Check it**.
 
-The detection engine was tested headlessly with Node: 26 test cases pass,
-including all real brands, all fake variants above, legitimate `amazon.co.uk`,
-and a clean unknown domain.
+Run the reproducible test suite:
+
+```sh
+node test.js
+```
+
+Result: 42 passed, 0 failed, 42 total. Tests cover real PayPal,
+Cyrillic and punycode PayPal fakes, legitimate `amazon.co.uk`, short/common-word
+false positives (a.com, city.com, phase.com, boom.com, iris.com must not be
+FAKE), legitimate punycode IDN not FAKE, buried brand, brand-in-path,
+shorteners, the `@` userinfo trick (`paypal.com@evil.com` is FAKE),
+brand-with-prefix (`secure-paypal.com`, `paypalaccount.com` are FAKE),
+USPS/UPS exact-match headlines, IP-address caution, popup contrast shades,
+and the 31-brand count.
 
 ## Privacy
 
 All detection runs locally in your browser, using the lists bundled in
 `detection.js`. **Nothing you visit or paste is sent anywhere.** There are
 no analytics, no accounts, and no external network calls for detection.
-Check history is stored only in `chrome.storage.local` on your device, and
-can be cleared from the popup footer.
+Check history stores domain + verdict only (no full URL, path, or query), only in `chrome.storage.local` on your device, and can be cleared from the popup footer.
 
 ## Limitations — read this before trusting a result
 
@@ -100,3 +115,8 @@ can be cleared from the popup footer.
   login page that looks like PayPal) are not checked — only the address.
 - When in doubt, type the real address yourself or use a bookmark. Never
   log in from a link in a text, email, or social post.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Tony Rushing,
+180° Productions, LLC.

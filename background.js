@@ -32,15 +32,13 @@ async function checkTab(tabId, url) {
   try {
     const stored = await chrome.storage.local.get('history');
     const history = Array.isArray(stored.history) ? stored.history : [];
-    history.unshift({
-      url, domain: result.domain, verdict: result.verdict,
-      score: result.score, checkedAt: new Date().toISOString()
-    });
-    await chrome.storage.local.set({
-      history: history.slice(0, 20),
-      lastCheck: { url, domain: result.domain, verdict: result.verdict,
-        score: result.score, checkedAt: new Date().toISOString() }
-    });
+    // Privacy Phase 2: domain + verdict only. No full URL/path/query stored.
+    const entry = { domain: result.domain, verdict: result.verdict,
+      score: result.score, checkedAt: new Date().toISOString() };
+    if (!history.length || history[0].domain !== entry.domain || history[0].verdict !== entry.verdict) {
+      history.unshift(entry);
+    }
+    await chrome.storage.local.set({ history: history.slice(0, 20), lastCheck: entry });
   } catch (e) { /* storage unavailable — checking still works */ }
   return result;
 }

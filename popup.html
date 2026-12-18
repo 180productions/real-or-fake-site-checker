@@ -19,9 +19,9 @@
   <section class="current" aria-label="Current site">
     <div class="address-bar" id="addressBar">
       <span class="shield" id="shield" title="Checking…">…</span>
-      <span class="address" id="currentAddress">Checking this site…</span>
+      <span class="address" id="currentAddress" title="">Checking this site…</span>
     </div>
-    <div class="verdict" id="verdict">
+    <div class="verdict" id="verdict" aria-live="polite">
       <span class="verdict-pill" id="verdictPill">Checking…</span>
       <p class="verdict-text" id="verdictText">Checking the site in this tab.</p>
     </div>
@@ -48,7 +48,7 @@
       <button type="button" data-link="arnazon.com">arnazon.com</button>
       <button type="button" data-link="paypal-secure-login.com">paypal-secure-login.com</button>
     </div>
-    <div class="paste-result" id="pasteResult" hidden></div>
+    <div class="paste-result" id="pasteResult" hidden aria-live="polite"></div>
   </section>
 
   <section class="what-next" aria-label="What to do next">
